@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "CeetecTimer": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
