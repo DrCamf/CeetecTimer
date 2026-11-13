@@ -3,11 +3,35 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
+/// <summary>
+/// Entry point for the machine monitoring service.
+/// This application reads configuration values from an external info file, checks whether
+/// the console should be visible, and periodically syncs local SQLite data to SQL Server.
+/// </summary>
+/// <remarks>
+/// The program runs in an infinite loop and continuously polls the local database and network
+/// availability. When internet access is available and there are rows to synchronize, the
+/// program inserts them into SQL Server and deletes the processed local records after the
+/// configured retention period.
+/// </remarks>
 public class Example
 {
+    /// <summary>
+    /// Starts the timer service and initializes the synchronization loop.
+    /// </summary>
+    /// <remarks>
+    /// This method performs the following tasks:
+    /// 1. Reads the current visibility setting from the info file.
+    /// 2. Shows or hides the console window depending on the value.
+    /// 3. Creates the SQLite/SQL Server data access objects.
+    /// 4. Reads polling interval and time unit configuration.
+    /// 5. Repeatedly checks internet connectivity and transfers database data when needed.
+    /// </remarks>
     public static void Main()
     {
-        DateTime now = DateTime.Now;
+
+        // Creating objects and variables 
+
         // Hide the console window
         [DllImport("kernel32.dll")]
         static extern IntPtr GetConsoleWindow();
@@ -16,38 +40,16 @@ public class Example
         [DllImport("user32.dll")]
         static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
-        // Constants for ShowWindow function
-        const int SW_HIDE = 0;
-        const int SW_SHOW = 5;
-
-        // Get the handle of the console window
-        SimpelFunctions simpelFunctions = new SimpelFunctions();
-        var handle = GetConsoleWindow();
-        string visible = simpelFunctions.ReadLineFromtextfile("info.txt", 5);
-        visible = visible.ToLower();
-
-        //Console.WriteLine("Time: " + now.TimeOfDay.ToString());
-        if (visible == "synlig" || visible.Substring(0, 1) == "s")
-        {
-            // Hide the console window
-            ShowWindow(handle, SW_SHOW);
-        }
-        else
-        {
-            // Hide the console window
-            ShowWindow(handle, SW_HIDE);
-        }
-
-        // Creating objects and variables 
         //Create the connectionstring to the database
         string machineName = Environment.MachineName;
 
-        //string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db"; //On the small computer
-        string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db"; //On own computer
+        string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db"; //On the small computer
+        //string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db"; //On own computer
 
         DbSql dbSql = new DbSql(machineName, connectionstring);
+        SimpelFunctions simpelFunctions = new SimpelFunctions();
 
-        machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
+        //machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
 
         // Create the table name by removing any hyphens from the machine name
         string tablename = "maskine" + Regex.Replace(machineName, @"[-]+", "");
@@ -60,15 +62,35 @@ public class Example
         string nowtimedate = "";
         string texttemp;
 
-        // Seeting time for running a full select on the sqlite db
+        // Constants for ShowWindow function
+        const int SW_HIDE = 0;
+        const int SW_SHOW = 5;
+
+        // Setting time for running a full select on the SQLite db
         TimeSpan start = new TimeSpan(23, 30, 0);
         TimeSpan end = new TimeSpan(04, 30, 0);
+        DateTime now = DateTime.Now;
 
         // Stopwatch to get an idea how long to program use for the operations
         Stopwatch stopwatch = new Stopwatch();
 
         int turn;
         int timespendCount;
+
+        var handle = GetConsoleWindow();
+        string visible = simpelFunctions.ReadLineFromtextfile("info.txt", 5);
+        visible = visible.ToLower();
+
+        if (visible == "synlig" || visible.Substring(0, 1) == "s")
+        {
+            // Show the console window
+            ShowWindow(handle, SW_SHOW);
+        }
+        else
+        {
+            // Hide the console window
+            ShowWindow(handle, SW_HIDE);
+        }
 
         Console.WriteLine("Starting"); // Write a message to the console indicating that the program is starting
         turn = 1;
@@ -84,7 +106,7 @@ public class Example
 
             timespendCount *= simpelFunctions.ConvertToMillisecond(texttemp); // Multiply the time interval by the elapsed time type to get the total time interval in milliseconds
 
-            // Getting the elapsed time in hours or minutes in miliiseconds
+            // Getting the elapsed time in hours or minutes in milliseconds
             Task.Delay(timespendCount).Wait(); // Simulate delay
 
             // If tried to connect to page 3 times it continues the run
@@ -108,7 +130,7 @@ public class Example
             nowtimedate = DateTime.Now.ToString();
             //stopwatch.Start();
 
-            // Getting the data from sqlite db
+            // Getting the data from SQLite db
             maskineDatos = dbSql.GetDataSqlite();
 
             // Control if the list of objects is empty
@@ -117,27 +139,29 @@ public class Example
             // Get the table name from the info.txt file
             tablename = simpelFunctions.ReadLineFromtextfile(infoFile, 1);
 
-            // If insert into sql server is succesful delete and reset
-            if (dbSql.InsertIntoSqlServer(maskineDatos, tablename))
+            // If insert into sql server is successful delete and reset else wait 20 seconds and repeat
+            for (int i = 0; i <= 3; i++)
             {
-                int daysToSave = simpelFunctions.ReadLineFromtextfile(infoFile, 6) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 6)) : 2;
+                if (dbSql.InsertIntoSqlServer(maskineDatos, tablename))
+                {
+                    int daysToSave = simpelFunctions.ReadLineFromtextfile(infoFile, 6) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 6)) : 2;
 
-                // Delete posts in sqlite db's table
-                dbSql.DeleteFromSqlite(daysToSave);
+                    // Delete posts in SQLite db's table
+                    dbSql.DeleteFromSqlite(daysToSave);
 
-                // Clear the list of MaskineDato objects
-                maskineDatos = new List<MaskineDato>();
-                turn = 0;
+                    // Clear the list of MaskineDato objects
+                    maskineDatos = new List<MaskineDato>();
+                    turn = 0;
+                    break;
+                }
+                else
+                {
+                    Task.Delay(20000).Wait();
+                    continue;
+                }
             }
-            else
-            {
-                continue;
-            }
-
-
 
 
         }
-
     }
 }

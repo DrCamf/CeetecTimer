@@ -175,7 +175,7 @@ namespace CeetecTimer
 
                     // Deleting the chosen post in the table
                     command.CommandText = @"DELETE FROM maskine WHERE v_id BETWEEN " + first + " AND " + later + " ;";
-                    command.ExecuteNonQuery(); // Execute the command to delete in the SQLite database
+                    command.ExecuteNonQuery(); // Execute the command to delete in the SQLite database    
 
                 }
             }
@@ -262,7 +262,7 @@ namespace CeetecTimer
                             }
                         }
 
-                        commandA.Parameters.Clear(); // Clear the parameters for the next iteration
+                        commandA.Parameters.Clear(); // Clear the parameters for the next iteration    
                     }
 
                 }
