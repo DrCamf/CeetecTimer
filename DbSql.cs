@@ -35,12 +35,12 @@ namespace CeetecTimer
         /// Invalid records are filtered out before returning the result set.
         /// Any exception is logged to the local <c>log.txt</c> file.
         /// </remarks>
-        public List<MaskineDato> GetDataSqlite()
+        public List<MaskineDato> GetDataSqlite(string dayTime, string nightTime)
         {
             List<MaskineDato> maskineDatos = new List<MaskineDato>();
             DateTime now = new DateTime();
 
-            // Seeting time for running a full select on the sqlite db
+            // Setting time for running a full select on the sqlite db
             TimeSpan start = new TimeSpan(23, 30, 0);
             TimeSpan end = new TimeSpan(04, 30, 0);
 
@@ -58,11 +58,13 @@ namespace CeetecTimer
 
                     if (now.TimeOfDay > start && now.TimeOfDay < end)
                     {
-                        command.CommandText = @"SELECT * FROM maskine WHERE uploaded = 0 LIMIT 600;";
+                        command.CommandText = @"SELECT * FROM maskine WHERE uploaded = 0 LIMIT @nighttime;";
+                        command.Parameters.AddWithValue("@nighttime", nightTime);
                     }
                     else
                     {
-                        command.CommandText = @"SELECT * FROM maskine WHERE uploaded = 0 LIMIT 600;";
+                        command.CommandText = @"SELECT * FROM maskine WHERE uploaded = 0 LIMIT @daytime;";
+                        command.Parameters.AddWithValue("@daytime", dayTime);
                     }
 
                     turn = 0;
@@ -92,7 +94,7 @@ namespace CeetecTimer
                                 }
                             );
 
-                            //If data is read from the sqlite database but the maschine name is empty                           
+                            //If data is read from the sqlite database but the machine name is empty                           
                             if (maskineDatos.Count > 0 && maskineDatos[turn].maskineNavn == "")
                             {
                                 maskineDatos.RemoveAt(turn);

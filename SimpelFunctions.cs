@@ -66,12 +66,12 @@ namespace CeetecTimer
         /// <see langword="true"/> if the host responds successfully; otherwise,
         /// <see langword="false"/>.
         /// </returns>
-        public bool CheckForInternetConnection()
+        public bool CheckForInternetConnection(string webadress)
         {
             try
             {
                 Ping myPing = new Ping();
-                string host = ReadLineFromtextfile("info.txt", 4);
+                string host = webadress;
                 byte[] buffer = new byte[32]; // Create a buffer of 32 bytes to send with the ping
                 int timeout = 1000; // Timeout in milliseconds
                 PingOptions pingOptions = new PingOptions();

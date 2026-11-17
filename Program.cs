@@ -43,13 +43,14 @@ public class Example
         //Create the connectionstring to the database
         string machineName = Environment.MachineName;
 
-        string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db"; //On the small computer
-        //string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db"; //On own computer
+        string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db"; //On the small computer
+        //string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db"; //On own computer
 
         DbSql dbSql = new DbSql(machineName, connectionstring);
         SimpelFunctions simpelFunctions = new SimpelFunctions();
 
-        //machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
+
+        machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
 
         // Create the table name by removing any hyphens from the machine name
         string tablename = "maskine" + Regex.Replace(machineName, @"[-]+", "");
@@ -58,9 +59,11 @@ public class Example
         List<MaskineDato> maskineDatos = new List<MaskineDato>();
 
         string failLog = "log.txt"; //The log file to store any errors that occur during the execution of the program
-        string infoFile = "info.txt"; //The info file to store the time interval and elapsed time type for the timer
+        string infoFile = "settings.txt"; //The info file to store the time interval and elapsed time type for the timer
+
         string nowtimedate = "";
-        string texttemp;
+        string texttemp, daytime, nighttime, internet;
+
 
         // Constants for ShowWindow function
         const int SW_HIDE = 0;
@@ -75,10 +78,10 @@ public class Example
         Stopwatch stopwatch = new Stopwatch();
 
         int turn;
-        int timespendCount;
+        int timespendCount, saveDays;
 
         var handle = GetConsoleWindow();
-        string visible = simpelFunctions.ReadLineFromtextfile("info.txt", 5);
+        string visible = simpelFunctions.ReadLineFromtextfile(infoFile, 5);
         visible = visible.ToLower();
 
         if (visible == "synlig" || visible.Substring(0, 1) == "s")
@@ -98,7 +101,7 @@ public class Example
         while (true)
         {
             // Read the time interval from the info.txt file, if it is not specified, default to 20 seconds
-            timespendCount = simpelFunctions.ReadLineFromtextfile(infoFile, 3) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 3)) : 20;
+            timespendCount = simpelFunctions.ReadLineFromtextfile(infoFile, 3) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 3)) : 4;
             // Read the elapsed time type from the info.txt file, if it is not specified, default to stopwatch.Elapsed.Minutes
             texttemp = simpelFunctions.ReadLineFromtextfile(infoFile, 2);
 
@@ -111,9 +114,9 @@ public class Example
 
             // If tried to connect to page 3 times it continues the run
             if (turn == 3) { continue; }
-
+            internet = simpelFunctions.ReadLineFromtextfile(infoFile, 4);
             // Check for internet connection before proceeding
-            if (simpelFunctions.CheckForInternetConnection() is false)
+            if (simpelFunctions.CheckForInternetConnection(internet) is false)
             {
                 using (StreamWriter w = File.AppendText(failLog))
                 {
@@ -130,8 +133,11 @@ public class Example
             nowtimedate = DateTime.Now.ToString();
             //stopwatch.Start();
 
+            daytime = simpelFunctions.ReadLineFromtextfile(infoFile, 7);
+            nighttime = simpelFunctions.ReadLineFromtextfile(infoFile, 8);
+
             // Getting the data from SQLite db
-            maskineDatos = dbSql.GetDataSqlite();
+            maskineDatos = dbSql.GetDataSqlite(daytime, nighttime);
 
             // Control if the list of objects is empty
             if (maskineDatos.Count == 0) { continue; }
@@ -139,15 +145,15 @@ public class Example
             // Get the table name from the info.txt file
             tablename = simpelFunctions.ReadLineFromtextfile(infoFile, 1);
 
+            saveDays = simpelFunctions.ReadLineFromtextfile(infoFile, 6) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 6)) : 2;
+
             // If insert into sql server is successful delete and reset else wait 20 seconds and repeat
             for (int i = 0; i <= 3; i++)
             {
                 if (dbSql.InsertIntoSqlServer(maskineDatos, tablename))
                 {
-                    int daysToSave = simpelFunctions.ReadLineFromtextfile(infoFile, 6) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 6)) : 2;
-
                     // Delete posts in SQLite db's table
-                    dbSql.DeleteFromSqlite(daysToSave);
+                    dbSql.DeleteFromSqlite(saveDays);
 
                     // Clear the list of MaskineDato objects
                     maskineDatos = new List<MaskineDato>();
@@ -160,8 +166,6 @@ public class Example
                     continue;
                 }
             }
-
-
         }
     }
 }
