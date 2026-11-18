@@ -240,9 +240,21 @@ namespace CeetecTimer
                         commandA.Parameters.Add("@weightSum21_22", SqlDbType.Decimal).Value = (decimal)maskineDato.weightSum21_22;
                         commandA.ExecuteNonQuery();
 
+                        commandA.Parameters.Clear(); // Clear the parameters for the next iteration 
+
+                        if (UpdateSqlite(maskineDato.dato))
+                        {
+
+                            continue;
+                        }
+                        else
+                        {
+                            break;
+                        }
+
 
                         // Update the uploaded column in the SQLite database to 1 for the rows that have been inserted into the SQL Server database
-                        try
+                        /*try
                         {
                             using (var connectionB = new SqliteConnection(ConnectionString))
                             {
@@ -262,12 +274,13 @@ namespace CeetecTimer
                                 //Console.WriteLine("Error updating data: " + ex.Message); // Log the error message to the console
                                 simpelFunctions.Log("Error updating data: " + ex.Message, w);
                             }
-                        }
+                        }     */
 
-                        commandA.Parameters.Clear(); // Clear the parameters for the next iteration    
+
                     }
 
                 }
+
                 return true;
             }
             catch (Exception ex)
@@ -279,6 +292,33 @@ namespace CeetecTimer
                 }
             }
             return false;
+        }
+
+        public bool UpdateSqlite(string dato)
+        {
+            try
+            {
+                using (var connectionB = new SqliteConnection(ConnectionString))
+                {
+                    connectionB.Open();
+                    var commandB = connectionB.CreateCommand(); // Create a command to update the uploaded column in the SQLite database
+                    commandB.CommandText = @"UPDATE maskine SET uploaded = 1 WHERE dato = @dato;"; // Update the uploaded column in the SQLite database to 1 for the rows that have been inserted into the SQL Server database
+                    commandB.Parameters.Add("@dato", (SqliteType)SqlDbType.DateTime).Value = dato;
+                    commandB.ExecuteNonQuery(); // Execute the command to update the uploaded column in the SQLite database
+                    commandB.Parameters.Clear(); // Clear the parameters for the next iteration
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                using (StreamWriter w = File.AppendText(failLog))
+                {
+
+                    //Console.WriteLine("Error updating data: " + ex.Message); // Log the error message to the console
+                    simpelFunctions.Log("Error updating data: " + ex.Message, w);
+                    return false;
+                }
+            }
         }
     }
 }
