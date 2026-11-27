@@ -43,6 +43,18 @@ namespace CeetecTimer
             // Setting time for running a full select on the sqlite db
             TimeSpan start = new TimeSpan(23, 30, 0);
             TimeSpan end = new TimeSpan(04, 30, 0);
+            TimeSpan startRead = simpelFunctions.ReadTimeFromTextFile("settings.txt", 9);
+            TimeSpan endRead = simpelFunctions.ReadTimeFromTextFile("settings.txt", 10);
+
+
+            if (startRead.Hours == 0 & startRead.Minutes == 0)
+            {
+                startRead = start;
+            }
+            if (endRead.Hours == 0 & endRead.Minutes == 0)
+            {
+                endRead = end;
+            }
 
             int turn = 1;
 
@@ -56,7 +68,7 @@ namespace CeetecTimer
                     // Create a command to select data from the SQLite database
                     var command = connection.CreateCommand();
 
-                    if (now.TimeOfDay > start && now.TimeOfDay < end)
+                    if (now.TimeOfDay > startRead && now.TimeOfDay < endRead)
                     {
                         command.CommandText = @"SELECT * FROM maskine WHERE uploaded = 0 LIMIT @nighttime;";
                         command.Parameters.AddWithValue("@nighttime", nightTime);
@@ -71,7 +83,6 @@ namespace CeetecTimer
 
                     using (SqliteDataReader reader = command.ExecuteReader())
                     {
-
                         // Read the data from the SQLite database and store it in a list of MaskineDato objects
                         while (reader.Read())
                         {
@@ -153,7 +164,6 @@ namespace CeetecTimer
                         while (reader.Read()) { dateValueString = (string)reader["dato"]; }
                     }
 
-
                     // Convert the dato string to a DateTime
                     dateValue = Convert.ToDateTime(dateValueString, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
 
@@ -178,7 +188,6 @@ namespace CeetecTimer
                     // Deleting the chosen post in the table
                     command.CommandText = @"DELETE FROM maskine WHERE v_id BETWEEN " + first + " AND " + later + " ;";
                     command.ExecuteNonQuery(); // Execute the command to delete in the SQLite database    
-
                 }
             }
             catch (Exception ex)
@@ -191,6 +200,38 @@ namespace CeetecTimer
 
         }
 
+
+
+        public bool CreateSqlTable(string tableName)
+        {
+            Db db = new Db();
+            string connectionString = "Server=tcp:" + db.DataSource + ",1433;Database=" + db.InitialCatalog + ";User ID=" + db.UserID + ";Password=" + db.Password + ";Trusted_Connection=False;Encrypt=True";
+            try
+            {
+                using (var connecAtion = new SqlConnection(connectionString))
+                {
+                    // Open the connection to the SQL Server database
+                    connecAtion.Open();
+                    // Create a command to create the table into the SQL Server database
+                    var commandA = connecAtion.CreateCommand();
+                    commandA.CommandText = @"CREATE TABLE " + tableName + " (v_id INTEGER IDENTITY(1,1) NOT NULL PRIMARY KEY " +
+                        ",maskineNavn varchar(18) NOT NULL,dato varchar(16) NOT NULL, weightResult decimal(12,2),lowerLimit decimal(12,2), paintTarget decimal(12,2)," +
+                        " upperLimit decimal(12,2), weight11 decimal(12,2), weight12 decimal(12,2), weightSum11_12 decimal(12,2), weight21 decimal(12,2),weight22 decimal(12,2)," +
+                        " weightSum21_22 decimal(12,2));";
+                    commandA.ExecuteNonQuery();
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                using (StreamWriter w = File.AppendText(failLog))
+                {
+                    simpelFunctions.Log("Error inserting tabel into SQL Server: " + ex.Message, w);
+                }
+                return false;
+            }
+
+        }
         /// <summary>
         /// Inserts a collection of <see cref="MaskineDato"/> records into a SQL Server table.
         /// </summary>
@@ -211,7 +252,6 @@ namespace CeetecTimer
 
             try
             {
-                //Console.WriteLine("now sql server");
                 // Create a connection to the SQL Server database
                 using (var connecAtion = new SqlConnection(connectionString))
                 {
@@ -219,7 +259,7 @@ namespace CeetecTimer
                     connecAtion.Open();
                     // Create a command to insert the data into the SQL Server database
                     var commandA = connecAtion.CreateCommand();
-                    //Console.WriteLine("Creating command before foreach");
+
                     // Insert the data into the SQL Server database
                     foreach (var maskineDato in maskineDatos)
                     {
@@ -244,41 +284,13 @@ namespace CeetecTimer
 
                         if (UpdateSqlite(maskineDato.dato))
                         {
-
                             continue;
                         }
                         else
                         {
                             break;
                         }
-
-
-                        // Update the uploaded column in the SQLite database to 1 for the rows that have been inserted into the SQL Server database
-                        /*try
-                        {
-                            using (var connectionB = new SqliteConnection(ConnectionString))
-                            {
-                                connectionB.Open();
-                                var commandB = connectionB.CreateCommand(); // Create a command to update the uploaded column in the SQLite database
-                                commandB.CommandText = @"UPDATE maskine SET uploaded = 1 WHERE dato = @dato;"; // Update the uploaded column in the SQLite database to 1 for the rows that have been inserted into the SQL Server database
-                                commandB.Parameters.Add("@dato", (SqliteType)SqlDbType.DateTime).Value = maskineDato.dato;
-                                commandB.ExecuteNonQuery(); // Execute the command to update the uploaded column in the SQLite database
-                                commandB.Parameters.Clear(); // Clear the parameters for the next iteration
-
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            using (StreamWriter w = File.AppendText(failLog))
-                            {
-                                //Console.WriteLine("Error updating data: " + ex.Message); // Log the error message to the console
-                                simpelFunctions.Log("Error updating data: " + ex.Message, w);
-                            }
-                        }     */
-
-
                     }
-
                 }
 
                 return true;
@@ -287,13 +299,20 @@ namespace CeetecTimer
             {
                 using (StreamWriter w = File.AppendText(failLog))
                 {
-                    //Console.WriteLine("Error inserting data into SQL Server: " + ex.Message);
                     simpelFunctions.Log("Error inserting data into SQL Server: " + ex.Message, w);
                 }
             }
             return false;
         }
 
+        // Updates 
+        /// <summary>
+        /// Marks matching SQLite machine records as uploaded after their data has been inserted into SQL Server.
+        /// </summary>
+        /// <param name="dato">The date value used to identify the records that were uploaded.</param>
+        /// <returns>
+        /// <see langword="true"/> when the SQLite records were updated successfully; otherwise, <see langword="false"/>.
+        /// </returns>
         public bool UpdateSqlite(string dato)
         {
             try
@@ -313,8 +332,6 @@ namespace CeetecTimer
             {
                 using (StreamWriter w = File.AppendText(failLog))
                 {
-
-                    //Console.WriteLine("Error updating data: " + ex.Message); // Log the error message to the console
                     simpelFunctions.Log("Error updating data: " + ex.Message, w);
                     return false;
                 }

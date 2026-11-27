@@ -18,7 +18,6 @@ namespace CeetecTimer
         /// The contents of the specified line, or an empty string if an error occurs.
         /// Returns <see langword="null"/> when the requested line is beyond the end of the file.
         /// </returns>
-
         public string ReadLineFromtextfile(string filePath, int lineNumber)
         {
             string text = "";
@@ -40,6 +39,45 @@ namespace CeetecTimer
                 }
             }
             return text;
+        }
+
+        public TimeSpan ReadTimeFromTextFile(string filePath, int lineNumber)
+        {
+            TimeSpan time = new TimeSpan();
+            int hour, minute, second;
+
+            try
+            {
+                using (var sr = new StreamReader(filePath))
+                {
+                    string line = ReadLineFromtextfile(filePath, lineNumber);
+                    string[] fields = new string[3];
+                    while (line != null)
+                    {
+                        fields = line.Split(',');
+                    }
+                    if (fields.Length != 0)
+                    {
+                        hour = int.Parse(fields[0]);
+                        minute = int.Parse(fields[1]);
+                        second = int.Parse(fields[2]);
+                        time = new TimeSpan(hour, minute, second);
+                    }
+                    else
+                    {
+                        return time;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                using (StreamWriter w = File.AppendText("log.txt"))
+                {
+                    Log("Error reading file: " + ex.Message, w);
+                }
+            }
+
+            return time;
         }
 
 

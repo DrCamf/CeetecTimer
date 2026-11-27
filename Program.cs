@@ -43,18 +43,39 @@ public class Example
         //Create the connectionstring to the database
         string machineName = Environment.MachineName;
 
-        string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db"; //On the small computer
-        //string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db"; //On own computer
+        string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db";  //On own computer
+        //string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db";  //On the small computer 
 
         DbSql dbSql = new DbSql(machineName, connectionstring);
         SimpelFunctions simpelFunctions = new SimpelFunctions();
-
 
         machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
 
         // Create the table name by removing any hyphens from the machine name
         string tablename = "maskine" + Regex.Replace(machineName, @"[-]+", "");
+        // ved ny maskine
+        /* for (int i = 0; i <= 3; i++)
+         {
+             if (dbSql.CreateSqlTable(tablename))
+             {
+                 break;
 
+             }
+             else
+             {
+                 if (i == 3)
+                 {
+                     Task.Delay(86400000).Wait();
+                     i = 0;
+                     continue;
+                 }
+                 Task.Delay(20000).Wait();
+
+                 continue;
+             }
+
+
+         }  */
         // Create a list to store the data read from the SQLite database
         List<MaskineDato> maskineDatos = new List<MaskineDato>();
 
@@ -64,14 +85,11 @@ public class Example
         string nowtimedate = "";
         string texttemp, daytime, nighttime, internet;
 
-
         // Constants for ShowWindow function
         const int SW_HIDE = 0;
         const int SW_SHOW = 5;
 
-        // Setting time for running a full select on the SQLite db
-        TimeSpan start = new TimeSpan(23, 30, 0);
-        TimeSpan end = new TimeSpan(04, 30, 0);
+
         DateTime now = DateTime.Now;
 
         // Stopwatch to get an idea how long to program use for the operations
@@ -80,19 +98,18 @@ public class Example
         int turn;
         int timespendCount, saveDays;
 
+        // Setting the visibility of the console
         var handle = GetConsoleWindow();
         string visible = simpelFunctions.ReadLineFromtextfile(infoFile, 5);
         visible = visible.ToLower();
 
         if (visible == "synlig" || visible.Substring(0, 1) == "s")
         {
-            // Show the console window
-            ShowWindow(handle, SW_SHOW);
+            ShowWindow(handle, SW_SHOW); // Show the console window
         }
         else
         {
-            // Hide the console window
-            ShowWindow(handle, SW_HIDE);
+            ShowWindow(handle, SW_HIDE); // Hide the console window
         }
 
         Console.WriteLine("Starting"); // Write a message to the console indicating that the program is starting
@@ -109,6 +126,9 @@ public class Example
 
             timespendCount *= simpelFunctions.ConvertToMillisecond(texttemp); // Multiply the time interval by the elapsed time type to get the total time interval in milliseconds
 
+            /// 
+            /// Here the work begins 
+            ///
             // Getting the elapsed time in hours or minutes in milliseconds
             Task.Delay(timespendCount).Wait(); // Simulate delay
 
@@ -121,7 +141,6 @@ public class Example
                 using (StreamWriter w = File.AppendText(failLog))
                 {
                     simpelFunctions.Log("No internet connection.", w);
-                    //Console.WriteLine("No internet connection.");
                 }
                 turn++;
                 Task.Delay(10000); // Sleep for 10 seconds before checking again
@@ -131,8 +150,8 @@ public class Example
 
             // Get the current date and time
             nowtimedate = DateTime.Now.ToString();
-            //stopwatch.Start();
 
+            // Getting the last time for daytime operation and the earliest time
             daytime = simpelFunctions.ReadLineFromtextfile(infoFile, 7);
             nighttime = simpelFunctions.ReadLineFromtextfile(infoFile, 8);
 
@@ -145,6 +164,7 @@ public class Example
             // Get the table name from the info.txt file
             tablename = simpelFunctions.ReadLineFromtextfile(infoFile, 1);
 
+            // Getting the number of days that is to be saved from deletion  
             saveDays = simpelFunctions.ReadLineFromtextfile(infoFile, 6) != "" ? int.Parse(simpelFunctions.ReadLineFromtextfile(infoFile, 6)) : 2;
 
             // If insert into sql server is successful delete and reset else wait 20 seconds and repeat
@@ -166,6 +186,7 @@ public class Example
                     continue;
                 }
             }
+
         }
     }
 }
