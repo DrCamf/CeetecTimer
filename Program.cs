@@ -54,28 +54,28 @@ public class Example
         // Create the table name by removing any hyphens from the machine name
         string tablename = "maskine" + Regex.Replace(machineName, @"[-]+", "");
         // ved ny maskine
-        /* for (int i = 0; i <= 3; i++)
-         {
-             if (dbSql.CreateSqlTable(tablename))
-             {
-                 break;
+        for (int i = 0; i <= 3; i++)
+        {
+            if (dbSql.CreateSqlTable(tablename))
+            {
+                break;
 
-             }
-             else
-             {
-                 if (i == 3)
-                 {
-                     Task.Delay(86400000).Wait();
-                     i = 0;
-                     continue;
-                 }
-                 Task.Delay(20000).Wait();
+            }
+            else
+            {
+                if (i == 3)
+                {
+                    Task.Delay(86400000).Wait();
+                    i = 0;
+                    continue;
+                }
+                Task.Delay(20000).Wait();
 
-                 continue;
-             }
+                continue;
+            }
 
 
-         }  */
+        }
         // Create a list to store the data read from the SQLite database
         List<MaskineDato> maskineDatos = new List<MaskineDato>();
 
