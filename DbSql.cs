@@ -11,6 +11,8 @@ namespace CeetecTimer
         string failLog = "log.txt";
         SimpelFunctions simpelFunctions = new SimpelFunctions();
 
+        Db db = new Db();
+
         /// <summary>
         /// Initializes a new instance of the <see cref="DbSql"/> class.
         /// </summary>
@@ -200,11 +202,61 @@ namespace CeetecTimer
 
         }
 
+        /// <summary>
+        /// Checks whether the specified table exists in the SQL Server database.
+        /// </summary>
+        /// <param name="tableName">The name of the table to check.</param>
+        /// <returns>
+        /// <c>1</c> if the table exists; <c>0</c> if it does not exist or could not be determined.
+        /// </returns>
+        public int IsTableSql(string tableName)
+        {
+            string connectionString = "Server=tcp:" + db.DataSource + ",1433;Database=" + db.InitialCatalog + ";User ID=" + db.UserID + ";Password=" + db.Password + ";Trusted_Connection=False;Encrypt=True";
+            string result = "";
+            try
+            {
+                SqlCommand cmd = new SqlCommand("IF OBJECT_ID('" + tableName + "', 'U') IS NOT NULL " +
+                        "BEGIN " +
+                        "SELECT 'Table exists!' " +
+                        "END " +
+                        "ELSE " +
+                        "BEGIN " +
+                        "SELECT 'Table does not exist.'" +
+                        "END");
+                using (var connecAtion = new SqlConnection(connectionString))
+                {
+                    connecAtion.Open();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                            result = reader.ToString();
+                    }
+                    if (result == "Table exists")
+                    {
+                        return 1;
+                    }
+                    else
+                    {
+                        return 0;
+                    }
 
+
+                }
+            }
+            catch (Exception ex)
+            {
+                using (StreamWriter w = File.AppendText(failLog))
+                {
+                    simpelFunctions.Log("Error couldn't find table in SQL Server: " + ex.Message, w);
+                }
+                return 3;
+            }
+
+        }
 
         public bool CreateSqlTable(string tableName)
         {
-            Db db = new Db();
+
             string connectionString = "Server=tcp:" + db.DataSource + ",1433;Database=" + db.InitialCatalog + ";User ID=" + db.UserID + ";Password=" + db.Password + ";Trusted_Connection=False;Encrypt=True";
             try
             {
@@ -214,7 +266,7 @@ namespace CeetecTimer
                     connecAtion.Open();
                     // Create a command to create the table into the SQL Server database
                     var commandA = connecAtion.CreateCommand();
-                    commandA.CommandText = @"CREATE TABLE " + tableName + " (v_id INTEGER IDENTITY(1,1) NOT NULL PRIMARY KEY " +
+                    commandA.CommandText = @"CREATE TABLE  " + tableName + " (v_id INTEGER IDENTITY(1,1) NOT NULL PRIMARY KEY " +
                         ",maskineNavn varchar(18) NOT NULL,dato varchar(16) NOT NULL, weightResult decimal(12,2),lowerLimit decimal(12,2), paintTarget decimal(12,2)," +
                         " upperLimit decimal(12,2), weight11 decimal(12,2), weight12 decimal(12,2), weightSum11_12 decimal(12,2), weight21 decimal(12,2),weight22 decimal(12,2)," +
                         " weightSum21_22 decimal(12,2));";
@@ -247,7 +299,7 @@ namespace CeetecTimer
         /// </remarks>
         public bool InsertIntoSqlServer(List<MaskineDato> maskineDatos, string tablename)
         {
-            Db db = new Db();
+
             string connectionString = "Server=tcp:" + db.DataSource + ",1433;Database=" + db.InitialCatalog + ";User ID=" + db.UserID + ";Password=" + db.Password + ";Trusted_Connection=False;Encrypt=True";
 
             try

@@ -2,10 +2,11 @@
 
 ## Synchronization cycle
 
-1. The application waits for the polling interval in `settings.txt`, then pings the configured host. A failed check is logged and skips the database work for that iteration.
-2. It selects rows with `uploaded = 0` from the local SQLite `maskine` table. Lines 7 and 8 define daytime and nighttime limits, but the current `DateTime` and time-parsing implementation can prevent the night limit from being selected; see [Troubleshooting and known limitations](Troubleshooting.md).
-3. It inserts each returned measurement into the SQL Server table named on line 1. After each insert, it attempts to set `uploaded = 1` for every SQLite row with the same `dato` value.
-4. If `InsertIntoSqlServer` returns `true`, the caller runs SQLite retention cleanup using the number of days on line 6. The cleanup uses uploaded records and `v_id` boundaries; it looks for a record whose `dato` exactly matches the calculated cutoff date.
+1. At startup, the application checks the configured destination table with `DbSql.IsTableSql`. The method returns `1` when the table exists and `0` when it is missing or could not be determined. If it returns `0`, startup attempts to create the table, retrying periodically after failures.
+2. The application waits for the polling interval in `settings.txt`, then pings the configured host. A failed check is logged and skips the database work for that iteration.
+3. It selects rows with `uploaded = 0` from the local SQLite `maskine` table. Lines 7 and 8 define daytime and nighttime limits, but the current `DateTime` and time-parsing implementation can prevent the night limit from being selected; see [Troubleshooting and known limitations](Troubleshooting.md).
+4. It inserts each returned measurement into the SQL Server table named on line 1. After each insert, it attempts to set `uploaded = 1` for every SQLite row with the same `dato` value.
+5. If `InsertIntoSqlServer` returns `true`, the caller runs SQLite retention cleanup using the number of days on line 6. The cleanup uses uploaded records and `v_id` boundaries; it looks for a record whose `dato` exactly matches the calculated cutoff date.
 
 The read path filters out records with an empty `maskineNavn` or `dato`. Its index bookkeeping can fail after a record is removed, causing an exception and returning only the rows accumulated so far. Also, a failed upload-state update can stop processing the batch while `InsertIntoSqlServer` still returns `true`. See [Troubleshooting and known limitations](Troubleshooting.md) before relying on batch sizes, upload state, or retention behavior.
 

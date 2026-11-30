@@ -46,3 +46,5 @@ Before deployment, review the SQLite connection string in `Program.cs`; it curre
 Review `Db.cs` and `DbSql.InsertIntoSqlServer` for SQL Server connection configuration. SQL Server credentials must not be stored in source code or this wiki. Use a protected deployment configuration or secret store, and rotate credentials that may have been committed to source control.
 
 The configured destination table must exist and its name must be trusted. The table name is currently interpolated into SQL statements rather than passed as a parameter. Avoid deployment-derived or user-controlled table names unless they are strictly allowlisted and validated.
+
+At startup, `DbSql.IsTableSql` checks the configured table. It returns `1` when a table exists and `0` when it is missing or the check fails. The application treats `0` as permission to attempt table creation, and retries when creation fails.

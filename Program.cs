@@ -43,39 +43,18 @@ public class Example
         //Create the connectionstring to the database
         string machineName = Environment.MachineName;
 
-        string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db";  //On own computer
-        //string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db";  //On the small computer 
+        //string connectionstring = @"Data Source=C:\Users\THE\OneDrive - CEETEC\Dokumenter\sqlite\" + machineName + ".db";  //On own computer
+        string connectionstring = @"Data Source=C:\CoatDelta\DB\" + machineName + ".db";  //On the small computer 
 
         DbSql dbSql = new DbSql(machineName, connectionstring);
         SimpelFunctions simpelFunctions = new SimpelFunctions();
 
-        machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
+        //machineName = "CXB28F34"; //The name of the machine that is used to create the table name in the database
 
         // Create the table name by removing any hyphens from the machine name
         string tablename = "maskine" + Regex.Replace(machineName, @"[-]+", "");
         // ved ny maskine
-        for (int i = 0; i <= 3; i++)
-        {
-            if (dbSql.CreateSqlTable(tablename))
-            {
-                break;
 
-            }
-            else
-            {
-                if (i == 3)
-                {
-                    Task.Delay(86400000).Wait();
-                    i = 0;
-                    continue;
-                }
-                Task.Delay(20000).Wait();
-
-                continue;
-            }
-
-
-        }
         // Create a list to store the data read from the SQLite database
         List<MaskineDato> maskineDatos = new List<MaskineDato>();
 
@@ -85,10 +64,51 @@ public class Example
         string nowtimedate = "";
         string texttemp, daytime, nighttime, internet;
 
+        internet = simpelFunctions.ReadLineFromtextfile(infoFile, 4);
+
+        // Loop to control if internet then if the table already exists in sql server and then finally if does exists create the table
+        while (true)
+        {
+            if (simpelFunctions.CheckForInternetConnection(internet) is false)
+            {
+                Task.Delay(300000); // wait 5 minutes
+                continue;
+            }
+            else
+            {
+                if (dbSql.IsTableSql(tablename) == 0)   // controls if the table already exists
+                {
+                    for (int i = 0; i <= 3; i++)
+                    {
+                        if (dbSql.CreateSqlTable(tablename))  // control if the table was created
+                        {
+                            break;
+                        }
+                        else
+                        {
+                            if (i == 3)
+                            {
+                                Task.Delay(86400000).Wait();   // wait a day and start again
+                                i = 0;
+                                continue;
+                            }
+                            Task.Delay(20000).Wait(); // wait 20 seconds
+
+                            continue;
+                        }
+                    }
+                    break;
+                }
+                else
+                {
+                    continue;
+                }
+            }
+        }
+
         // Constants for ShowWindow function
         const int SW_HIDE = 0;
         const int SW_SHOW = 5;
-
 
         DateTime now = DateTime.Now;
 
@@ -125,6 +145,9 @@ public class Example
             texttemp = texttemp.ToLower(); // Convert the elapsed time type to lowercase to make the comparison case-insensitive
 
             timespendCount *= simpelFunctions.ConvertToMillisecond(texttemp); // Multiply the time interval by the elapsed time type to get the total time interval in milliseconds
+
+
+
 
             /// 
             /// Here the work begins 
